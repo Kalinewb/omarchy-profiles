@@ -197,9 +197,9 @@ bin/omarchy-profile purge --yes                 # do it
 ```
 
 One thing it will not do for you: if you bind workspace keys by hand in your own
-Hyprland config, that block calls this plugin and will stop working. It is
-listed on the confirmation screen, and taking it out is yours — nothing here
-edits your configuration.
+Hyprland config, that block calls this plugin and will stop working.
+`purge --dry-run --json` reports it under `keys.hand_written`, and taking it out
+is yours — nothing here edits your configuration.
 
 ## What it writes
 

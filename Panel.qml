@@ -63,7 +63,7 @@ Panel {
           master: !!p.master,
           hidden: !!p.hidden,
           locked: !!p.locked,
-          // From the engine's root store, not from the profile's own JSON:
+          // From the engine's secrets store, not from the profile's own JSON:
           // this is the fact a settings edit must not be able to change.
           hasPassword: !!p.hasPassword,
           identity: String(p.identity || "")
@@ -376,7 +376,7 @@ Panel {
       } else {
         // The row's own colour changing is not a loud enough "done" — the
         // button that said "Fixing…" just goes quiet, which reads the same
-        // as nothing having happened. Same fix as captureNote (:1372).
+        // as nothing having happened. Same fix as captureNoteTimer's note.
         root.lastFixedRow = id
         fixedRowTimer.restart()
       }
@@ -874,7 +874,7 @@ Panel {
     "edit":     { title: "Edit profile",    meta: "Its name, its icon, and the line under it",
                   hint: "a protected profile asks for its password before the name changes" },
     "purge":    { title: "Remove Profiles", meta: "One button — keep a copy first if you want one",
-                  hint: "nothing is removed until Remove everything is pressed" }
+                  hint: "nothing is removed until Uninstall everything is pressed" }
   })
 
   function chrome() {
@@ -1026,7 +1026,7 @@ Panel {
   // Taking the plugin off the machine. One question, one button: keep a copy
   // of your profile data first, then everything is removed in the one
   // engine call that already does it all. `purge --dry-run --json` still runs first, silently, only
-  // to answer "are we on master" and give a rough sense of size; nobody has
+  // to answer "are we on master" and how many windows would move; nobody has
   // to read an itemised list to press one button.
   property var purgeManifest: null
   // "" not asked yet · "ok" · anything else is what went wrong. Never healthy

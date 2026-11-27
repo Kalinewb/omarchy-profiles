@@ -473,12 +473,11 @@ set_locked() {
 
 # What an older version of this plugin left in a profile's JSON.
 #
-# The `identity` key is deleted rather than copied into the root store: copying
-# a user-writable value into root storage would launder exactly the edit the
-# root store exists to prevent — anyone who could type a face name into a JSON
-# file would get it blessed as a root-side binding. So the binding is dropped
-# and the `locks` row asks for it to be made again, by the owner. Its dead
-# companion `owner_override` goes with it: the setting it modified is gone.
+# The `identity` key is deleted rather than copied into the secrets store:
+# copying it would turn whatever face name was typed into a profile's JSON into
+# a real binding. So the binding is dropped and the `locks` row asks for it to
+# be made again, by the owner. Its dead companion `owner_override` goes with it:
+# the setting it modified is gone.
 migrate_profiles() {
   local n file tmp changed=0
   while read -r n; do
@@ -711,9 +710,7 @@ HYPR_PKG_HASHES="$STATE_DIR/hypr-packaged.sha256"
 PROBES_FILE="$STATE_DIR/probes.json"
 # A path a swap could not file under its owner is left exactly where it is and
 # recorded here, `path<TAB>owner`. While a line exists no switch may start, so
-# no later swap ever has to wonder whose data is at that path. Written by the
-# isolate phase; read from here on, which is what makes the refusal real before
-# the thing that writes it exists.
+# no later swap ever has to wonder whose data is at that path.
 PENDING_OWNER="$ISOLATE_DIR/.pending-owner"
 
 # ~/.local/state/omarchy-spotify -> local%state%omarchy-spotify
@@ -1722,10 +1719,11 @@ index_json() {
     [[ -n $n ]] || continue
     ((first)) || printf ','
     first=0
-    # hasPassword and identity come from the root store, never from the profile
-    # JSON: both are the facts a user must not be able to edit, and a derived
-    # copy here is for rendering only. `locked` is still the JSON's, because
-    # without a hash it is the migration state the `locks` row reports.
+    # hasPassword and identity come from the secrets store under
+    # $STATE_DIR/secrets, never from the profile JSON: a settings edit must not
+    # change either, and a derived copy here is for rendering only. `locked` is
+    # still the JSON's, because without a hash it is the migration state the
+    # `locks` row reports.
     jq -c --arg name "$n" \
        --argjson is_master "$([[ $n == "$master" ]] && echo true || echo false)" \
        --argjson active "$([[ $n == "$cur" ]] && echo true || echo false)" \
@@ -4017,9 +4015,9 @@ cmd_remove() {
   return 0
 }
 
-# Rename a profile, root-owned files first.
+# Rename a profile, the stored password and face binding first.
 #
-# The order is the whole design. If the root files move first and the rest
+# The order is the whole design. If the secrets move first and the rest
 # fails, <old> keeps "locked": true with no hash — it falls back to the owner,
 # closed rather than open — and the `stale-hashes` row shows <new>. The reverse
 # order would leave a profile with no hash under its own name, briefly and
@@ -4543,7 +4541,7 @@ cmd_init() {
 #   - Setup never edits the user's own configuration. Where their file is the
 #     problem it says so and stops.
 #
-# Rows land with the phase that makes them true. These five are this phase's.
+# Rows land with the phase that makes them true.
 
 SETUP_ROWS=()
 
@@ -5256,7 +5254,7 @@ cmd_setup() {
 #
 # Three invocations, and only one of them removes anything:
 #
-#   purge --dry-run --json   the manifest the confirmation lists. Writes nothing,
+#   purge --dry-run --json   the manifest the confirmation reads. Writes nothing,
 #                            does not require master, and answers on a machine
 #                            where half of this was never installed.
 #   purge --export <dir>     copies every store, every kept copy, the held paths,
@@ -5424,7 +5422,7 @@ purge_root_json() {
     '{helpers: false, policy: false, passwords: $pw, identities: $id, legacy_root: $l}'
 }
 
-# Everything the confirmation lists, in one document (plan-engine.md §9.1).
+# Everything a purge would touch, in one document (plan-engine.md §9.1).
 # Reads and counts; writes nothing at all, so it is safe to ask on a machine
 # nobody has decided anything about yet.
 purge_manifest() {
@@ -5721,14 +5719,14 @@ cmd_purge() {
   # ------------------------------------------------------------------ step 5
   local keys; keys=$(purge_keys)
 
-  # From here on every step either removes a plugin (the indicator's clone,
-  # then this one) or waits on the owner's password — and removing or
+  # From here on the steps remove plugins (the indicator's clone, then this
+  # one) and this plugin's own directories — and removing or
   # enabling a plugin ends in omarchy-shell's own rescanPlugins (or the
   # equivalent reload for enable/disable), which reloads every panel in the
   # shell. This one included: as a plain, still-attached continuation of
   # this function, killed here mid-reload, purge would die with the
-  # workspace keys and indicator already gone but the root store, the
-  # helpers and the plugin itself all still in place — exactly the
+  # workspace keys and indicator already gone but the state directory (the
+  # stored passwords in it) and the plugin itself still in place — exactly the
   # half-finished state that read as needing a second Uninstall click to
   # actually finish. detach (§4.9) already protects switch_stage2 and used
   # to protect only the final self-removal here; the whole rest of the
@@ -5875,7 +5873,7 @@ next) cmd_next ;;
 current) cmd_current ;;
 init) cmd_init ;;
 list | ls | "")
-  # hasPassword and identity come from the root store, so the JSON shape is the
+  # hasPassword and identity come from the secrets store, so the JSON shape is the
   # index's, built by one function both this and profiles.json go through.
   if [[ ${2:-} == --json ]]; then index_json | jq -c .; else cmd_list; fi ;;
 -h | --help | help)

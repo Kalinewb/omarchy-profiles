@@ -29,7 +29,7 @@ chmod +x "$DEST/bin/omarchy-profile" \
 # either: passwords live in the user's own state directory.
 
 if command -v omarchy >/dev/null; then
-  omarchy plugin validate "$DEST" || { echo "install.sh: plugin failed validation" >&2; exit 1; }
+  omarchy plugin validate "$DEST" || { echo "dev-sync.sh: plugin failed validation" >&2; exit 1; }
 fi
 echo "installed $ID -> $DEST"
 

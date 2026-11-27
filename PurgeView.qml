@@ -9,8 +9,8 @@ import qs.Ui
 // `purge --dry-run --json`. Nobody reads a delete manifest before pressing
 // one button; they read it because there was no button to press without
 // reading it. So the dry run still runs, silently, only to answer "are we
-// on master" (a hard technical requirement — see below) and give one rough
-// line of size. Everything it would have itemised is still exactly what
+// on master" (a hard technical requirement — see below) and how many windows
+// would move back. Everything it would have itemised is still exactly what
 // gets removed; it is just not printed here as a precondition.
 Column {
   id: view

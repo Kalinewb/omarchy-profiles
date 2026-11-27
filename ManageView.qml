@@ -37,7 +37,7 @@ Column {
   signal createProfile(string name, bool fromMaster)
   signal openEdit(string profile)
   // The face binding is changed with the profile's password, so these only
-  // ask; the panel raises the prompt and the engine writes it root-side.
+  // ask; the panel raises the prompt and the engine writes the secrets store.
   signal bindIdentity(string profile, string identity)
   signal clearIdentity(string profile)
   signal captureNow()
@@ -409,7 +409,7 @@ Column {
     readonly property bool locked: !!(row.entry && row.entry.locked)
     readonly property bool hasPassword: !!(row.entry && row.entry.hasPassword)
     // The engine's three states, computed from the same two facts it uses:
-    // a hash in the root store, and `locked` in the profile's own JSON.
+    // a hash in the secrets store, and `locked` in the profile's own JSON.
     readonly property string passwordState: row.hasPassword ? "set"
                                             : (row.locked ? "locked_no_password" : "none")
     readonly property string identity: row.entry ? String(row.entry.identity || "") : ""
