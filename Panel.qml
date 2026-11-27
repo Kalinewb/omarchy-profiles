@@ -1925,7 +1925,6 @@ Panel {
           width: parent.width
           visible: root.view === "overview"
           rows: root.overviewRows
-          currentProfile: root.currentProfile
           foreground: root.foreground
           accent: root.accent
           dim: root.dim

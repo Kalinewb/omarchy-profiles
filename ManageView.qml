@@ -74,8 +74,6 @@ Column {
 
   spacing: Style.space(8)
 
-  function isMaster(name) { return name === root.masterName }
-
   // The header, and beside it the one action that is about the desk rather than
   // about the list: saving what is on screen into the profile it belongs to.
   Item {

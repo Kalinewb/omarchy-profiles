@@ -18,7 +18,6 @@ Column {
   id: root
 
   property var rows: []
-  property string currentProfile: ""
   property color foreground: Color.foreground
   property color accent: Color.accent
   property color dim: Qt.darker(foreground, 1.55)

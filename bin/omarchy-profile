@@ -397,20 +397,6 @@ helper_or_refuse() {
 
 # ------------------------------------------------------- entering a profile
 
-# The pid, its start time and the uid — not the bare pid, which is racy: a pid
-# can be recycled between the check and the decision. Field 22 of
-# /proc/<pid>/stat, read after the LAST ')', so a process whose comm contains a
-# space or a bracket cannot shift the field index.
-proc_start_time() {
-  local stat rest
-  stat=$(</proc/$$/stat) || return 1
-  rest=${stat##*") "}
-  # Deliberate word splitting: everything after the comm is numeric fields.
-  # shellcheck disable=SC2206
-  local -a f=($rest)
-  printf '%s\n' "${f[19]}"
-}
-
 # Who may enter this profile, decided before anything is locked or written.
 #
 # Called by `set` stage 1 with the secret already collected. Returns 0 to let
@@ -512,23 +498,6 @@ migrate_profiles() {
   return 0
 }
 
-# Names this machine has given a password to.
-#
-# passwords/ is 0711 on purpose, so nothing unprivileged can list it: the modes
-# are what make `hasPassword` answerable without being able to read a hash. The
-# cost is that a hash under a name nothing else remembers is invisible, so the
-# names are also written down here as a hint — not as truth. Nothing is gated
-# on this file; it only gives the `stale-hashes` row somewhere to look, and
-# every name it offers is checked against the root store and against the
-# profile directory before it is shown, let alone acted on.
-PASSWORD_NAMES="$STATE_DIR/password-names"
-
-note_password_name() {
-  mkdir -p "$STATE_DIR" 2>/dev/null
-  grep -qxF -- "$1" "$PASSWORD_NAMES" 2>/dev/null && return 0
-  printf '%s\n' "$1" >>"$PASSWORD_NAMES" 2>/dev/null || true
-}
-
 cmd_password() {
   local verb="" name="" a
   for a in "$@"; do
@@ -576,7 +545,6 @@ cmd_password() {
       helper_or_refuse auth set "$name"
     fi
     clear_secrets
-    note_password_name "$name"
     set_locked "$name" true
     write_index
     audit "password $verb on $name"
@@ -594,7 +562,6 @@ cmd_password() {
     HELPER_STDIN="$OLD_SECRET"$'\n'"$NEW_SECRET"
     helper_or_refuse auth change "$name"
     clear_secrets
-    note_password_name "$name"
     set_locked "$name" true
     write_index
     audit "password changed on $name"
@@ -909,10 +876,6 @@ installed_clones() {
       [ .[] | select((.clonedFrom // "") != "" and ((.kinds // []) | index("bar") | not)) ]
       | map({key: .id, value: .clonedFrom}) | from_entries' 2>/dev/null)
   printf '%s\n' "${out:-"{}"}"
-}
-
-plugin_is_shared() {
-  pinned_ids | jq -e --arg id "$1" 'index($id) != null' >/dev/null 2>&1
 }
 
 # Pinned plugins that render in the bar.
@@ -2948,7 +2911,7 @@ EOF
 # several times over. An unreadable cgroup contributes nothing rather than
 # failing the whole row.
 cgroup_memory_for_pids() {
-  local pid cg seen=() total=0 mem
+  local pid cg total=0 mem
   declare -A counted
   while read -r pid; do
     [[ $pid =~ ^[0-9]+$ ]] || continue
@@ -3880,10 +3843,6 @@ cmd_create() {
   # exists. Creating on top of it would hand the new profile a password nobody
   # present knows, so it is refused and the `stale-hashes` Setup row clears it.
   if has_password "$name" || [[ -e $SECRETS_DIR/identity/$name ]]; then
-    # Remembered, so Setup's stale-hashes row can see a name it would otherwise
-    # never learn: a hash made by calling the helper directly leaves no trace
-    # this side, and the password store itself cannot be listed.
-    note_password_name "$name"
     refuse 1 stale_password \
       "a password is still stored for a deleted profile called '$name' — clear it in Setup" \
       "$(jq -nc --arg p "$name" '{profile: $p}')"
@@ -4086,7 +4045,6 @@ cmd_rename() {
   [[ $old == "$new" ]] && { answer '{"ok":true}' "'$old' already has that name"; return 0; }
   exists "$new" && refuse 1 name_taken "a profile called '$new' already exists"
   if has_password "$new" || [[ -e $SECRETS_DIR/identity/$new ]]; then
-    note_password_name "$new"
     refuse 1 stale_password \
       "a password is still stored for a deleted profile called '$new' — clear it in Setup" \
       "$(jq -nc --arg p "$new" '{profile: $p}')"
@@ -4144,7 +4102,6 @@ cmd_rename() {
       mv "$ptmp" "$PENDING_OWNER" || { rm -f "$ptmp"; warn "could not update the held-path record"; }
   fi
 
-  note_password_name "$new"
   write_index
   write_catalog
   audit "renamed $old to $new"
@@ -5510,7 +5467,7 @@ purge_export() {
   [[ -e $dir && ! -d $dir ]] && refuse 1 not_a_directory "'$dir' exists and is not a directory"
   mkdir -p "$dir" || refuse 1 export_failed "could not create $dir"
 
-  local files=0 name src path dest
+  local files=0 name src path
   purge_manifest >"$dir/manifest.json" || refuse 1 export_failed "could not write the manifest"
 
   # The profiles themselves, and the machine-wide settings they are read with.

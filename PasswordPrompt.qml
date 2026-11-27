@@ -141,15 +141,6 @@ Item {
     view.reset()
   }
 
-  // Escape, Enter and the arrow keys are handled here while this is open; the
-  // panel's own key catcher is inert meanwhile, so Enter cannot switch a
-  // profile behind the prompt.
-  function handleKey(event) {
-    if (view.profile === "") return false
-    if (event.key === Qt.Key_Escape) { view.cancel(); return true }
-    return false
-  }
-
   onProfileChanged: {
     view.reset()
     if (view.profile !== "")
